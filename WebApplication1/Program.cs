@@ -15,6 +15,7 @@ using WebApplication1.Features.Projects.Update;
 using WebApplication1.Features.Auth.Register;
 using WebApplication1.data.Seed;
 using WebApplication1.Features.Auth.Login;
+using WebApplication1.Features.Auth.Session;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -100,6 +101,7 @@ RegisterEndpoint.MapEndpoint(app);
 
 // Login //
 LoginEndpoint.MapEndpoint(app);
+SessionEndpoint.MapEndpoint(app);
 
 
 if (app.Environment.IsEnvironment("Testing"))
