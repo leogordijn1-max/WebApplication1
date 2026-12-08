@@ -27,7 +27,7 @@ export default function ContentList({ config, canEdit }) {
     return <main className="portfolio-page">
         <h1>{config.title}</h1>
         {(message || location.state?.message) && <p role="status">{message || location.state.message}</p>}
-        {canEdit && !creating && <button className="portfolio-button" onClick={() => setCreating(true)}>Nieuw {config.single.toLowerCase()}</button>}
+        {canEdit && !loading && !error && !creating && <button className="portfolio-button" onClick={() => setCreating(true)}>Nieuw {config.single.toLowerCase()}</button>}
         {canEdit && creating && <ContentForm fields={config.fields} onSave={create} onCancel={() => setCreating(false)} />}
         {loading ? <p role="status">Gegevens laden...</p> : error ? <p role="alert">{error}</p> :
             items.length === 0 ? <p>Er zijn nog geen {config.title.toLowerCase()}.</p> :

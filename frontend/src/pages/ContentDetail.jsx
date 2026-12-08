@@ -4,6 +4,7 @@ import ContentForm from '../components/ContentForm'
 
 export default function ContentDetail({ config, canEdit }) {
     const { id } = useParams()
+    if (!/^\d+$/.test(id) || Number(id) < 1 || Number(id) > 2147483647) return <main className="portfolio-page"><p role="alert">Dit item bestaat niet.</p><Link to={config.path}>Terug naar overzicht</Link></main>
     return <Detail key={config.path + '/' + id} id={id} config={config} canEdit={canEdit} />
 }
 

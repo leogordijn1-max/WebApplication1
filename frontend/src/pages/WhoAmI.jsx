@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 export default function WhoAmI() {
   return (
     <main>
@@ -132,7 +133,7 @@ export default function WhoAmI() {
             vind je mijn e-mailadres.
           </p>
 
-          <a className="button-primary" href="/contact"> Naar contact </a>
+          <Link className="button-primary" to="/contact"> Naar contact </Link>
         </section>
       </div>
     </main>

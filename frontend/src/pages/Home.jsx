@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 export default function Home() {
   return (
     <main className="container">
@@ -16,11 +17,11 @@ export default function Home() {
           </p>
 
           <div className="home-buttons">
-            <a className="button-primary" href="/projects">
+            <Link className="button-primary" to="/projects">
               Bekijk mijn projecten
-            </a>
+            </Link>
 
-            <a className="button-secondary" href="/whoami"> Meer over mij </a>
+            <Link className="button-secondary" to="/whoami"> Meer over mij </Link>
           </div>
         </div>
 
@@ -68,7 +69,7 @@ export default function Home() {
             Leer meer over mij, mijn opleiding, interesses en de technieken waar
             ik mee bezig ben.
           </p>
-          <a href="/whoami">Bekijk Whoami →</a>
+          <Link to="/whoami">Bekijk Whoami →</Link>
         </article>
 
         <article className="card">
@@ -77,7 +78,7 @@ export default function Home() {
             Bekijk projecten die ik tijdens mijn opleiding heb gemaakt en wat
             mijn bijdrage hieraan is geweest.
           </p>
-          <a href="/projects"> Bekijk projecten → </a>
+          <Link to="/projects"> Bekijk projecten → </Link>
         </article>
 
         <article className="card">
@@ -86,7 +87,7 @@ export default function Home() {
             Lees over mijn opdrachten, leerproces en de keuzes die ik tijdens
             het ontwikkelen gemaakt heb.
           </p>
-          <a href="/blogposts">Bekijk mijn blog →</a>
+          <Link to="/blogposts">Bekijk mijn blog →</Link>
         </article>
       </div>
     </main>

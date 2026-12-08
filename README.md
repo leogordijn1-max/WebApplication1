@@ -1,4 +1,4 @@
-# Portfolio Web API — WPFW opdracht 4
+# Portfolio — WPFW opdrachten 4 en 5
 
 Deze ASP.NET Core Minimal API beheert **projecten** en **blogposts** voor mijn persoonlijke portfoliosite. Voor WPFW opdracht 4 is de bestaande API uitgebreid met ASP.NET Core Identity, cookie-authenticatie, rolgebaseerde autorisatie en xUnit-integratietests.
 
@@ -227,3 +227,53 @@ Daarnaast vraagt de opdracht om minimaal zes commits verspreid over minstens dri
 - [Role-based authorization — Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/roles?view=aspnetcore-10.0)
 - [Integration tests in ASP.NET Core — Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0)
 - [Unit testing C# with xUnit — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-csharp-with-xunit)
+
+
+## 10. React-frontend (opdracht 5)
+
+Start de bestaande SQL Server-database en API zoals hierboven beschreven. De Vite-proxy verwacht de API op http://localhost:5126. Pas de target in frontend/vite.config.js aan als de lokale API een andere poort gebruikt.
+
+Open een tweede terminal in de repository:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. Gebruik een Node-versie die door Vite wordt ondersteund. Controleer de proxy via http://localhost:5173/api/projects.
+
+### Structuur
+
+- src/pages: statische pagina's, overzichten, details en accountformulieren.
+- src/components: Navbar, ContentCard en ContentForm.
+- src/api: HTTP-helper en functies voor projecten, blogposts en authenticatie.
+- src/auth/useAuth.js: gedeelde aanmeldstatus, opgehaald bij het laden van App.
+- src/pages/contentConfig.js: veldnamen en API-functies per inhoudstype.
+
+React Router koppelt URL's aan componenten. De Vite-proxy verwijdert het voorvoegsel /api voordat het verzoek de bestaande Minimal API bereikt. De browser communiceert niet rechtstreeks met SQL Server. De API gebruikt EF Core voor de database.
+
+GET /auth/me geeft e-mailadres en rollen uit de geldige Identity-cookie terug (401 zonder sessie). POST /auth/logout verwijdert de authenticatiecookie (204 bij succes). De frontend bewaart geen wachtwoorden of tokens in localStorage. De UI toont beheeracties op basis van rollen, maar de backend blijft verantwoordelijk voor autorisatie.
+
+### Controle voor inlevering
+
+- Open beide overzichten en details als bezoeker. Controleer lege lijst, API-fout en onbekend ID.
+- Registreer een Gast, log in, ververs de pagina en log uit.
+- Controleer via DevTools dat schrijfacties zonder sessie 401 en als Gast 403 opleveren.
+- Gebruik de eerder beschreven SQL-roltoewijzing voor afzonderlijke Editor- en Admin-testaccounts. Log opnieuw in.
+- Voeg beide inhoudstypen toe, bewerk en verwijder ze, controleer validatie en bevestiging en ververs na iedere actie.
+- Wissel snel tussen detail-URL's. Een AbortController annuleert oude verzoeken en de detailcomponent wordt per ID opnieuw opgebouwd.
+- Controleer toetsenbordbediening en mobiel formaat.
+- Voer vanuit frontend npm run build uit en vanuit de solution-hoofdmap dotnet test. De nieuwe implementatie is nog niet lokaal uitgevoerd; eerdere testresultaten zijn geen bewijs voor deze versie.
+
+### Architectuur en beveiliging
+
+GET: ContentList -> API-functie -> fetch -> Vite-proxy -> Minimal API -> handler -> EF Core -> SQL Server -> DTO/JSON -> React-state -> kaarten.
+
+POST/PUT/DELETE: ContentForm of detailpagina -> API-functie -> fetch met browsercookie -> proxy -> Identity-authenticatie -> CanEditPortfolio-policy -> handler en validatie -> EF Core -> SQL Server. Bij 401/403 stopt het verzoek vóór de handler.
+
+De proxy is bedoeld voor lokale ontwikkeling. Voor opdracht 6 moeten HTTPS, Secure/HttpOnly-cookies, expliciete CSRF-bescherming voor schrijfacties, secrets buiten de broncode en de productieproxy met SPA-fallback worden ingericht en getest. De huidige lokale HTTP-configuratie is geen productieconfiguratie.
+
+### Proces
+
+De React-implementatie is met ChatGPT gegenereerd op een aparte branch, op basis van de bestaande API en de rubric. Controleer de actuele AI-afspraken met de docent en verantwoord het daadwerkelijke gebruik. Verzamel echte screenshots, testuitvoer, feedback, uren en eigen toelichting; deze zijn niet automatisch gegenereerd.
