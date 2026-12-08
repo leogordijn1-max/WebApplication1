@@ -20,14 +20,33 @@ export default function Navbar({ auth }) {
                     <li><Link to="/whoami">Whoami</Link></li>
                     <li><Link to="/projects">Projecten</Link></li>
                     <li><Link to="/blogposts">Blogposts</Link></li>
-                    {auth.loading ? <li>Account laden...</li> : auth.user ?
-                        <li><button className="portfolio-button" disabled={busy} onClick={logout}>Uitloggen</button></li> :
-                        <li><Link to="/login">Inloggen</Link></li>}
+                    <li><Link to="/contact">Contact</Link></li>
                 </ul>
-                <Link className="nav-contact" to="/contact">Contact</Link>
+                <div className="nav-account">
+                    {auth.loading ? <span role="status">Account laden…</span> :
+                        auth.error ? <span role="status" className="nav-account-status">{auth.error}</span> :
+                        auth.user ? (
+                            <details className="account-menu" onKeyDown={event => {
+                                if (event.key === 'Escape') {
+                                    event.currentTarget.open = false
+                                    event.currentTarget.querySelector('summary').focus()
+                                }
+                            }}>
+                                <summary>
+                                    <span className="account-avatar" aria-hidden="true">{auth.user.email?.[0]?.toUpperCase() || '?'}</span>
+                                    <span>{auth.user.roles.includes('Admin') ? 'Admin' : auth.user.roles.includes('Editor') ? 'Editor' : 'Gast'}</span>
+                                    <span aria-hidden="true" className="account-chevron">⌄</span>
+                                </summary>
+                                <div className="account-panel">
+                                    <strong>{auth.user.email}</strong>
+                                    <p>Rol: {auth.user.roles.join(', ')}</p>
+                                    <button type="button" className="account-logout" disabled={busy} onClick={logout}>{busy ? 'Uitloggen…' : 'Uitloggen'}</button>
+                                    {error && <p role="alert">{error}</p>}
+                                </div>
+                            </details>
+                        ) : <Link to="/login">Inloggen</Link>}
+                </div>
             </div>
-            {auth.user && <p className="account-status">{auth.user.email} · {auth.user.roles.join(', ')}</p>}
-            {(error || auth.error) && <p role="alert">{error || auth.error}</p>}
         </nav>
     )
 }

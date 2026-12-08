@@ -50,6 +50,7 @@ footer {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  gap: 12px;
 }
 
 .nav-links {
@@ -64,8 +65,115 @@ footer {
   justify-self: start;
 }
 
-.nav-contact {
+.nav-account {
   justify-self: end;
+  min-width: 0;
+  font-size: .9rem;
+}
+
+.nav-account-status {
+  display: block;
+  max-width: 180px;
+  color: hsl(249, 100%, 87%);
+  text-align: right;
+}
+
+.account-menu {
+  position: relative;
+}
+
+.account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border: 1px solid hsla(249, 100%, 77%, .3);
+  background: hsla(249, 100%, 77%, .1);
+  border-radius: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.account-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-menu summary:hover,
+.account-menu[open] summary {
+  background: hsla(249, 100%, 77%, .2);
+}
+
+.account-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: hsl(249, 45%, 40%);
+  color: white;
+  font-weight: bold;
+}
+
+.account-chevron {
+  color: hsl(249, 100%, 87%);
+}
+
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(270px, calc(100vw - 30px));
+  padding: 16px;
+  background: hsl(245, 30%, 16%);
+  border: 1px solid hsla(249, 100%, 77%, .3);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #0006;
+  overflow-wrap: anywhere;
+}
+
+.account-panel p {
+  margin: 6px 0 12px;
+}
+
+.account-logout {
+  width: 100%;
+  padding: 10px;
+  text-align: left;
+  font: inherit;
+  color: #ffb9b9;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #ffffff22;
+  cursor: pointer;
+}
+
+.account-logout:hover {
+  background: #ffffff0d;
+}
+
+.account-logout:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+@media (max-width: 800px) {
+  .nav-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 10px 15px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .nav-account {
+    margin-left: auto;
+  }
 }
 
 .navbar a {
@@ -449,15 +557,8 @@ footer {
 /* TELEFOON */
 
 @media (max-width: 480px) {
-  .nav-container {
-    display: flex;
-    flex-direction: column;
-    padding: 10px;
-  }
-
-  .nav-links {
-    flex-wrap: wrap;
-    justify-content: center;
+  .navbar a {
+    padding: 8px 10px;
   }
 
   .home {
