@@ -1,11 +1,12 @@
 # Portfolio — WPFW opdrachten 4 en 5
 
-Deze ASP.NET Core Minimal API beheert **projecten** en **blogposts** voor mijn persoonlijke portfoliosite. Voor WPFW opdracht 4 is de bestaande API uitgebreid met ASP.NET Core Identity, cookie-authenticatie, rolgebaseerde autorisatie en xUnit-integratietests.
+Deze portfolio-applicatie bestaat uit een React-frontend, een ASP.NET Core Minimal API en een SQL Server-database. Bezoekers kunnen **projecten** en **blogposts** lezen; Editors en Admins kunnen deze beheren. Voor opdracht 5 is de bestaande API gekoppeld aan React met Vite. Voor WPFW opdracht 4 is de bestaande API uitgebreid met ASP.NET Core Identity, cookie-authenticatie, rolgebaseerde autorisatie en xUnit-integratietests.
 
 **Repository:** https://github.com/leogordijn1-max/WebApplication1
 
 ## 1. Technologie en structuur
 
+- React, Vite, JavaScript en React Router
 - C# en ASP.NET Core Minimal API (.NET 10)
 - Entity Framework Core en SQL Server Express
 - ASP.NET Core Identity met de rollen `Gast`, `Editor` en `Admin`
@@ -17,10 +18,11 @@ Belangrijke bestanden en mappen:
 
 | Bestand of map | Functie |
 |---|---|
+| `frontend/` | React-app, routes, formulieren en API-koppeling |
 | `WebApplication1/Program.cs` | Registreert services, middleware, policies en endpoints |
 | `WebApplication1/data/AppDbContext.cs` | EF Core-context voor projecten, blogposts en Identity |
 | `WebApplication1/data/Seed/RoleSeeder.cs` | Maakt ontbrekende rollen aan bij het starten |
-| `WebApplication1/Features/Authentication/` | Registratie en login |
+| `WebApplication1/Features/Auth/` | Registratie en login |
 | `WebApplication1/Features/Projects/` | Projecten opvragen, toevoegen, wijzigen en verwijderen |
 | `WebApplication1/Features/Blogposts/` | Blogposts opvragen, toevoegen, wijzigen en verwijderen |
 | `WebApplication1.Tests/Infrastructure/CustomWebApplicationFactory.cs` | Start een testapplicatie met SQLite |
@@ -36,7 +38,8 @@ Belangrijke bestanden en mappen:
    dotnet tool install --global dotnet-ef --version "10.0.*"
    ```
 
-4. Visual Studio of een andere geschikte .NET-ontwikkelomgeving.
+4. Visual Studio of VS Code.
+5. Node.js (een door Vite 8 ondersteunde versie, bijvoorbeeld Node.js 22.12 of nieuwer binnen de 22.x-reeks) en npm.
 
 De huidige `WebApplication1/appsettings.json` gebruikt een Windows-authenticatieverbinding naar `PortfolioDb` op `localhost\SQLEXPRESS`. Pas deze lokaal aan als de naam van de SQL Server-instantie anders is.
 
@@ -61,10 +64,10 @@ Ga vanuit de solution-hoofdmap naar het API-project en start de applicatie:
 
 ```powershell
 cd WebApplication1
-dotnet run
+dotnet run --launch-profile http
 ```
 
-Open vervolgens het lokale adres dat in de terminal wordt getoond, met `/swagger` erachter. Swagger is beschikbaar wanneer de applicatie in de omgeving `Development` draait. Voor HTTPS kan een lokaal ontwikkelcertificaat nodig zijn.
+De API draait op `http://localhost:5126`. Open `http://localhost:5126/swagger` voor Swagger. Laat deze terminal openstaan en start de frontend in een tweede terminal (zie onderdeel 10). Swagger is beschikbaar wanneer de applicatie in de omgeving `Development` draait. Voor HTTPS kan een lokaal ontwikkelcertificaat nodig zijn.
 
 ## 5. Authenticatie en rollen
 
@@ -107,7 +110,7 @@ Voor de cookie-authenticatie zijn redirects naar login- of toegang-geweigerdpagi
 
 Een nieuwe gebruiker krijgt altijd eerst de rol `Gast`. Voor deze opdracht kan de rol `Editor` of `Admin` vervolgens **handmatig in de lokale database** worden toegekend. Dit is geen publiek API-endpoint.
 
-1. Registreer eerst een testaccount via `POST /auth/register`.
+1. Registreer eerst een testaccount via de React-registratiepagina of `POST /auth/register`. Maak afzonderlijke accounts voor Gast, Editor en Admin.
 2. Open in Visual Studio **SQL Server Object Explorer**, of gebruik SQL Server Management Studio.
 3. Selecteer de database `PortfolioDb`.
 4. Voer onderstaande query uit, met het juiste e-mailadres en de gewenste rol.
@@ -165,6 +168,8 @@ Log na de roltoewijzing opnieuw in. In de definitieve `RoleSeeder` staat geen au
 | DELETE | `/blogposts/{id}` | Editor / Admin | `204`, `401`, `403`, `404` |
 | POST | `/auth/register` | Iedereen | `201`, `400` |
 | POST | `/auth/login` | Iedereen | `200` + cookie, `401` |
+| GET | `/auth/me` | Ingelogd | `200`, `401` |
+| POST | `/auth/logout` | Ingelogd | `204`, `401` |
 
 Bij de schrijfroutes worden de rechten gecontroleerd **voordat** de handler wordt uitgevoerd. Daarom kan een niet-ingelogde gebruiker `401` krijgen, ook als het opgegeven ID niet bestaat.
 
@@ -185,7 +190,7 @@ dotnet test
 
 De repository bevat `global.json` met de keuze voor `Microsoft.Testing.Platform`, omdat dit project xUnit v3 op .NET 10 gebruikt.
 
-Bij een eerdere lokale uitvoering zijn **40 van de 40 tests geslaagd**. Het actuele resultaat kan de beoordelaar zelf controleren door de tests uit te voeren.
+Bij de lokale eindcontrole op 9 december 2026 zijn **40 van de 40 tests geslaagd**, zonder mislukte of overgeslagen tests (4,885 seconden). Het actuele resultaat kan de beoordelaar zelf controleren door de tests uit te voeren.
 
 Belangrijke testbestanden:
 
@@ -213,7 +218,7 @@ Er zijn daarnaast tests voor:
 
 ## 8. Inlevering en verantwoording
 
-Voor Brightspace hoort bij de repository een PDF met de route- en testmatrix, screenshots van de publieke GET-route, registratie, login, `401`, `403`, een toegestane schrijfactie als Editor en Admin, en de testuitvoer. Er mogen geen wachtwoorden, volledige cookies of andere geheimen zichtbaar zijn.
+Voor Brightspace hoort bij de repository een PDF met screenshots en een kort scenario-overzicht: publieke lijsten en details van projecten en blogposts, een foutscenario, registratie/login/herladen/logout, `401` en `403`, CRUD voor beide inhoudstypen, wijzigingen na verversen, schrijfacties als Editor en Admin, architectuurschema en test- en builduitvoer. Er mogen geen wachtwoorden, volledige cookies of andere geheimen zichtbaar zijn.
 
 De procesverantwoording in Boulder behandelt de aanpak, gebruikte bronnen, ontvangen en verwerkte feedback, zelfstudie-uren voor LU3 en LU4 en het daadwerkelijke AI-gebruik.
 
@@ -227,6 +232,10 @@ Daarnaast vraagt de opdracht om minimaal zes commits verspreid over minstens dri
 - [Role-based authorization — Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/roles?view=aspnetcore-10.0)
 - [Integration tests in ASP.NET Core — Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/test/integration-tests?view=aspnetcore-10.0)
 - [Unit testing C# with xUnit — Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-csharp-with-xunit)
+- [React Learn](https://react.dev/learn)
+- [Vite — Server options](https://vite.dev/config/server-options)
+- [React Router](https://reactrouter.com/)
+- [MDN — Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
 
 
 ## 10. React-frontend (opdracht 5)
@@ -241,7 +250,9 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. Gebruik een Node-versie die door Vite wordt ondersteund. Controleer de proxy via http://localhost:5173/api/projects.
+Open `http://localhost:5173`. Laat de API en Vite beide draaien. Controleer de proxy via `http://localhost:5173/api/projects`. Als Vite een andere poort kiest, gebruik dan de URL uit de terminal.
+
+Optioneel: voer `scripts/import-portfolio.sql` uit in SQL Server Management Studio of SQL Server Object Explorer om de bestaande portfolio-inhoud te importeren. Het script gebruikt `PortfolioDb` en slaat bestaande titels over; het overschrijft bestaande inhoud niet.
 
 ### Structuur
 
@@ -264,7 +275,21 @@ GET /auth/me geeft e-mailadres en rollen uit de geldige Identity-cookie terug (4
 - Voeg beide inhoudstypen toe, bewerk en verwijder ze, controleer validatie en bevestiging en ververs na iedere actie.
 - Wissel snel tussen detail-URL's. Een AbortController annuleert oude verzoeken en de detailcomponent wordt per ID opnieuw opgebouwd.
 - Controleer toetsenbordbediening en mobiel formaat.
-- Voer vanuit frontend npm run build uit en vanuit de solution-hoofdmap dotnet test. De nieuwe implementatie is nog niet lokaal uitgevoerd; eerdere testresultaten zijn geen bewijs voor deze versie.
+- Voer vanuit frontend npm run build uit en vanuit de solution-hoofdmap dotnet test. De eindcontrole van 9 december 2026 is geslaagd: 40/40 backendtests en een Vite-productiebuild met 40 modules in 211 ms.
+
+### Resultaten handmatige eindcontrole
+
+| Scenario | Resultaat |
+|---|---|
+| Publieke lijsten en details, onbekend ID | Geslaagd |
+| Registratie als Gast, login, herladen, logout | Geslaagd |
+| Schrijfverzoek als Gast / zonder sessie | 403 / 401 |
+| Project CRUD als Editor, blogpost CRUD als Admin | POST 201, PUT 200, DELETE 204; aangepaste inhoud zichtbaar na verversen |
+| Ongeldige invoer | API geeft 400; frontendvalidatie gecontroleerd |
+| Snel wisselen tussen details, mobiel en toetsenbord | Volgens lokale controle geslaagd |
+| Lege lijst | Geïmplementeerd; niet afzonderlijk handmatig getest |
+
+De geannuleerde GET-verzoeken in DevTools kunnen ontstaan door StrictMode en het annuleren van verzoeken bij het opruimen van effecten. De geslaagde vervolgverzoeken zijn zichtbaar in de bewijsstukken.
 
 ### Architectuur en beveiliging
 
@@ -273,6 +298,16 @@ GET: ContentList -> API-functie -> fetch -> Vite-proxy -> Minimal API -> handler
 POST/PUT/DELETE: ContentForm of detailpagina -> API-functie -> fetch met browsercookie -> proxy -> Identity-authenticatie -> CanEditPortfolio-policy -> handler en validatie -> EF Core -> SQL Server. Bij 401/403 stopt het verzoek vóór de handler.
 
 De proxy is bedoeld voor lokale ontwikkeling. Voor opdracht 6 moeten HTTPS, Secure/HttpOnly-cookies, expliciete CSRF-bescherming voor schrijfacties, secrets buiten de broncode en de productieproxy met SPA-fallback worden ingericht en getest. De huidige lokale HTTP-configuratie is geen productieconfiguratie.
+
+### Productiebuild
+
+```powershell
+cd frontend
+npm ci
+npm run build
+```
+
+De productie-uitvoer staat in `frontend/dist`. De Vite-ontwikkelproxy is geen productieproxy; de productiehosting wordt in opdracht 6 ingericht.
 
 ### Proces
 
