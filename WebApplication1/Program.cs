@@ -73,7 +73,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+if (app.Configuration.GetValue("HttpsRedirection:Enabled", true))
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 
@@ -112,6 +115,15 @@ var db = scope.ServiceProvider
     .GetRequiredService<AppDbContext>();
 
 await db.Database.EnsureCreatedAsync();
+}
+
+// Opt-in migrations for the local Docker Compose database.
+if (!app.Environment.IsEnvironment("Testing") &&
+    app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
 }
 
 await RoleSeeder.SeedAsync(app.Services);
