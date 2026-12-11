@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using WebApplication1.models;
 using Microsoft.EntityFrameworkCore;
@@ -19,9 +20,24 @@ using WebApplication1.Features.Auth.Session;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Azure terminates HTTPS at ingress; the API is reachable only inside its environment.
+var requireHttpsCookies = builder.Configuration.GetValue<bool>("Security:RequireHttpsCookies");
+var csrfEnabled = builder.Configuration.GetValue("Security:CsrfEnabled",
+    !builder.Environment.IsEnvironment("Testing"));
+
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = requireHttpsCookies
+        ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+});
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.EnableRetryOnFailure()
     )
 );
 
@@ -37,6 +53,10 @@ builder.Services
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.Cookie.SecurePolicy = requireHttpsCookies
+        ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
     options.Events.OnRedirectToLogin = context =>
     {
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -73,6 +93,16 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Only enable this for an internal API behind HTTPS-only public ingress.
+if (requireHttpsCookies)
+{
+    app.Use(async (context, next) =>
+    {
+        context.Request.Scheme = "https";
+        await next(context);
+    });
+}
+
 if (app.Configuration.GetValue("HttpsRedirection:Enabled", true))
 {
     app.UseHttpsRedirection();
@@ -81,6 +111,38 @@ if (app.Configuration.GetValue("HttpsRedirection:Enabled", true))
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+// Validate antiforgery tokens for all unsafe HTTP methods, including login/logout.
+if (csrfEnabled)
+{
+    app.Use(async (context, next) =>
+    {
+        var method = context.Request.Method;
+        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) &&
+            !HttpMethods.IsOptions(method) && !HttpMethods.IsTrace(method))
+        {
+            var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
+            try
+            {
+                await antiforgery.ValidateRequestAsync(context);
+            }
+            catch (AntiforgeryValidationException)
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsJsonAsync(new { error = "Invalid CSRF token." });
+                return;
+            }
+        }
+        await next(context);
+    });
+}
+
+app.MapGet("/auth/csrf", (HttpContext context, IAntiforgery antiforgery) =>
+{
+    var tokens = antiforgery.GetAndStoreTokens(context);
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(new { token = tokens.RequestToken });
+}).AllowAnonymous();
 
 app.MapControllers();
 
@@ -117,7 +179,7 @@ var db = scope.ServiceProvider
 await db.Database.EnsureCreatedAsync();
 }
 
-// Opt-in migrations for the local Docker Compose database.
+// Opt-in migrations for Docker Compose and Azure SQL.
 if (!app.Environment.IsEnvironment("Testing") &&
     app.Configuration.GetValue<bool>("Database:ApplyMigrations"))
 {

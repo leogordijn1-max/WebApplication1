@@ -6,9 +6,14 @@ export class ApiError extends Error {
 }
 
 export async function request(path, { method = 'GET', body, signal } = {}) {
+    const headers = body === undefined ? {} : { 'Content-Type': 'application/json' }
+    if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method.toUpperCase())) {
+        const { token } = await request('/auth/csrf', { signal })
+        headers['X-CSRF-TOKEN'] = token
+    }
     const response = await fetch('/api' + path, {
         method, signal, credentials: 'same-origin',
-        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        headers,
         body: body === undefined ? undefined : JSON.stringify(body)
     })
     if (response.status === 204) return null
