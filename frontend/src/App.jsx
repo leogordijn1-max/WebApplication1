@@ -29,6 +29,6 @@ export default function App() {
             <Route path="/register" element={<AuthPage key="register" auth={auth} register />} />
             <Route path="*" element={<main className="portfolio-page"><h1>Pagina niet gevonden</h1><Link to="/">Terug naar home</Link></main>} />
         </Routes>
-        <footer><p>Portfolio · Leo Gordijn</p></footer>
+        <footer><p>Portfolio · Leo Gordijn · Versie 2</p></footer>
     </>
 }
