@@ -448,8 +448,10 @@ De productieomgeving gebruikt HTTPS, ASP.NET Core Identity en rolgebaseerde auto
 - Iedereen mag projecten en blogposts bekijken.
 - Alleen Editors en Admins mogen inhoud aanmaken, wijzigen en verwijderen.
 - De backend controleert de schrijfrechten onafhankelijk van de frontend.
-- De authenticatiecookie is geconfigureerd met HttpOnly en een omgevingsafhankelijk Secure-beleid.
-- Schrijfverzoeken worden beschermd met antiforgery-validatie via de header `X-CSRF-TOKEN`.
+- De authenticatiecookie en antiforgery-cookie gebruiken online Secure en HttpOnly. Dit is gecontroleerd via Chrome DevTools.
+- In de Azure-backend is de omgevingsvariabele `Security__RequireHttpsCookies=true` ingesteld.
+- De authenticatiecookie gebruikt SameSite=Lax en de antiforgery-cookie gebruikt SameSite=Strict.
+- De lokale Docker-omgeving blijft via HTTP bereikbaar.- Schrijfverzoeken worden beschermd met antiforgery-validatie via de header `X-CSRF-TOKEN`.
 - De databaseverbinding in Azure wordt opgeslagen als Container App-secret.
 - GitHub Actions authenticeert bij Azure via OIDC, zonder opgeslagen Azure-clientwachtwoord.
 - De Container Apps gebruiken een managed identity om images uit de registry op te halen.
@@ -475,6 +477,11 @@ Na een nieuwe deployment kan opnieuw inloggen noodzakelijk zijn.
 | Gast heeft geen beheerknoppen | Geslaagd |
 | Anoniem POST-verzoek voor projecten | 401 Unauthorized |
 | Anoniem POST-verzoek voor blogposts | 401 Unauthorized |
+| HttpOnly-cookies online | Geslaagd |
+| Secure-cookies online | Geslaagd |
+| SameSite-cookieconfiguratie | Geslaagd |
+| Schrijfverzoek als Admin zonder CSRF-token | 400 Bad Request |
+| Schrijfverzoek als Gast | 403 Forbidden |
 
 ### 11.8 Aanvullende bronnen
 
