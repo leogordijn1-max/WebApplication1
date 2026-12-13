@@ -1,4 +1,4 @@
-# Portfolio — WPFW opdrachten 4 en 5
+# Portfolio — WPFW opdrachten 4, 5 en 6
 
 Deze portfolio-applicatie bestaat uit een React-frontend, een ASP.NET Core Minimal API en een SQL Server-database. Bezoekers kunnen **projecten** en **blogposts** lezen; Editors en Admins kunnen deze beheren. Voor opdracht 5 is de bestaande API gekoppeld aan React met Vite. Voor WPFW opdracht 4 is de bestaande API uitgebreid met ASP.NET Core Identity, cookie-authenticatie, rolgebaseerde autorisatie en xUnit-integratietests.
 
@@ -312,3 +312,176 @@ De productie-uitvoer staat in `frontend/dist`. De Vite-ontwikkelproxy is geen pr
 ### Proces
 
 De React-implementatie is met ChatGPT gegenereerd op een aparte branch, op basis van de bestaande API en de rubric. Controleer de actuele AI-afspraken met de docent en verantwoord het daadwerkelijke gebruik. Verzamel echte screenshots, testuitvoer, feedback, uren en eigen toelichting; deze zijn niet automatisch gegenereerd.
+
+## 11. Docker, CI/CD en Azure (opdracht 6)
+
+Voor opdracht 6 is de bestaande portfolio-applicatie uitgebreid met Docker, Docker Compose, GitHub Actions en Azure. Hierdoor kan de applicatie lokaal in containers draaien en automatisch online worden gepubliceerd.
+
+### 11.1 Lokaal starten met Docker
+
+Benodigdheden:
+
+- Docker Desktop met Linux-containers.
+- Git.
+- Een lokaal `.env`-bestand.
+
+Voer vanuit de hoofdmap van de repository uit:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Vervang het voorbeeldwachtwoord in `.env` door een eigen sterk SQL Server-wachtwoord. Het `.env`-bestand mag niet worden opgenomen in Git. Wanneer er al een `.env`-bestand bestaat, hoeft dit niet opnieuw aangemaakt te worden.
+
+Start vervolgens de applicatie:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+De applicatie is bereikbaar via http://localhost:8080.
+
+Docker Compose beheert drie services:
+
+| Service | Technologie | Functie |
+|---|---|---|
+| frontend | React en Nginx | Gebruikersinterface en reverse proxy |
+| api | ASP.NET Core .NET 10 | API, authenticatie en autorisatie |
+| db | SQL Server 2022 | Opslag van gebruikers, projecten en blogposts |
+
+De frontend is bereikbaar via poort 8080. De API en database communiceren binnen het Docker-netwerk.
+
+### 11.2 Database en migraties
+
+De database gebruikt het named volume `sql-data`. Hierdoor blijven gegevens behouden wanneer containers worden verwijderd en opnieuw worden aangemaakt.
+
+De API wacht totdat SQL Server beschikbaar is. Door `Database__ApplyMigrations=true` worden de EF Core-migraties automatisch toegepast bij het starten van de API.
+
+De RoleSeeder maakt de rollen Gast, Editor en Admin aan wanneer deze nog niet bestaan.
+
+Containers stoppen en opnieuw aanmaken:
+
+```powershell
+docker compose down
+docker compose up -d --build
+```
+
+Gebruik geen `docker compose down -v` wanneer bestaande databasegegevens behouden moeten blijven.
+
+Het lokale databehoud is getest door een project en blogpost aan te maken, alle containers te vervangen en vervolgens te controleren of beide items nog aanwezig waren. Deze controle is geslaagd.
+
+### 11.3 Online omgeving
+
+De productieomgeving draait op Microsoft Azure.
+
+**Publieke URL:**
+
+https://portfolio-frontend.yellowisland-0a1ca1b3.francecentral.azurecontainerapps.io/
+
+| Azure-resource | Functie |
+|---|---|
+| portfolio-frontend | Container App voor React en Nginx |
+| portfolio-api | Container App voor de ASP.NET Core API |
+| leogordijnportfolio | Azure Container Registry |
+| free-sql-db-2793050 | Beheerde Azure SQL Database |
+| rg-portfolio | Resourcegroep |
+
+De browser communiceert via HTTPS met de frontend. Nginx stuurt API-verzoeken door naar de backend. De backend communiceert via Entity Framework Core met Azure SQL Database.
+
+De productieomgeving gebruikt geen lokale SQL Server-container. De database wordt onafhankelijk van de applicatiecontainers beheerd.
+
+### 11.4 Automatische publicatie
+
+De CI/CD-workflow bevindt zich in `.github/workflows/deploy.yml`.
+
+De workflow wordt automatisch gestart bij een push naar `main` en kan daarnaast handmatig worden gestart via GitHub Actions.
+
+De workflow voert achtereenvolgens de volgende stappen uit:
+
+1. Repository ophalen.
+2. .NET 10 installeren.
+3. Backendtests uitvoeren.
+4. Node.js 24 installeren.
+5. React-productiebuild uitvoeren.
+6. Authenticeren bij Azure via OIDC.
+7. Inloggen bij Azure Container Registry.
+8. Docker-images bouwen voor frontend en backend.
+9. Beide images publiceren naar de registry.
+10. Beide Azure Container Apps bijwerken.
+11. De bereikbaarheid van de frontend en API controleren.
+
+Wanneer de backendtests of frontendbuild mislukken, worden de volgende publicatiestappen niet uitgevoerd.
+
+De images krijgen het commitnummer als tag, zodat een publicatie gekoppeld kan worden aan een specifieke versie van de broncode.
+
+Het testproject wordt niet gepubliceerd naar Azure.
+
+### 11.5 Opnieuw publiceren
+
+Voer een wijziging door, commit deze en push naar `main`.
+
+```powershell
+git add .
+git commit -m "Describe application update"
+git push origin main
+```
+
+Controleer vervolgens de uitvoering onder het tabblad Actions op GitHub.
+
+Tijdens opdracht 6 zijn twee automatische publicaties uitgevoerd:
+
+| Publicatie | Commit | Resultaat |
+|---|---|---|
+| Eerste publicatie | 401b1f7 | Geslaagd |
+| Tweede publicatie | d098007 | Geslaagd |
+
+Bij de tweede publicatie is de footer aangepast naar `Portfolio · Leo Gordijn · Versie 2`. Het eerder online aangemaakte project en de blogpost waren na de publicatie nog aanwezig.
+
+Deze twee publicaties zijn uitgevoerd op de ontwikkelbranch `opdracht-6/docker-azure`. Daarna is de workflow geconfigureerd voor de hoofdbranch `main`.
+
+### 11.6 Beveiliging en configuratie
+
+De productieomgeving gebruikt HTTPS, ASP.NET Core Identity en rolgebaseerde autorisatie.
+
+- Nieuwe accounts krijgen de rol Gast.
+- Iedereen mag projecten en blogposts bekijken.
+- Alleen Editors en Admins mogen inhoud aanmaken, wijzigen en verwijderen.
+- De backend controleert de schrijfrechten onafhankelijk van de frontend.
+- De authenticatiecookie is geconfigureerd met HttpOnly en een omgevingsafhankelijk Secure-beleid.
+- Schrijfverzoeken worden beschermd met antiforgery-validatie via de header `X-CSRF-TOKEN`.
+- De databaseverbinding in Azure wordt opgeslagen als Container App-secret.
+- GitHub Actions authenticeert bij Azure via OIDC, zonder opgeslagen Azure-clientwachtwoord.
+- De Container Apps gebruiken een managed identity om images uit de registry op te halen.
+
+Voor testaccounts met de rol Editor of Admin kan de eerder beschreven SQL-roltoewijzing worden gebruikt. Voor de online omgeving wordt deze uitgevoerd door een bevoegde beheerder in Azure SQL.
+
+Na een nieuwe deployment kan opnieuw inloggen noodzakelijk zijn.
+
+### 11.7 Testresultaten
+
+| Controle | Resultaat |
+|---|---|
+| Drie lokale Docker-services starten | Geslaagd |
+| Lokaal databehoud na containervervanging | Geslaagd |
+| Eerste automatische publicatie | Geslaagd |
+| Tweede automatische publicatie | Geslaagd |
+| Online databehoud na publicatie | Geslaagd |
+| Registratie als Gast | Geslaagd |
+| Login, logout en herladen | Geslaagd |
+| Publieke lijsten en detailpagina's | Geslaagd |
+| CRUD voor projecten als Admin | Geslaagd |
+| CRUD voor blogposts als Admin | Geslaagd |
+| Gast heeft geen beheerknoppen | Geslaagd |
+| Anoniem POST-verzoek voor projecten | 401 Unauthorized |
+| Anoniem POST-verzoek voor blogposts | 401 Unauthorized |
+
+### 11.8 Aanvullende bronnen
+
+- [Docker Compose](https://docs.docker.com/compose/)
+- [Docker volumes](https://docs.docker.com/engine/storage/volumes/)
+- [GitHub Actions](https://docs.github.com/en/actions)
+- [Azure Container Apps](https://learn.microsoft.com/en-us/azure/container-apps/)
+- [Azure Container Registry](https://learn.microsoft.com/en-us/azure/container-registry/)
+- [Azure Login Action](https://github.com/Azure/login)
+- [ASP.NET Core antiforgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery)
